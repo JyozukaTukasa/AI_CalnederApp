@@ -25,7 +25,17 @@ const Calendar = forwardRef(({
     setError(null);
     
     try {
-      const response = await apiRequest(API_ENDPOINTS.RESERVATIONS);
+      // 週の開始日と終了日を取得
+      const startDate = weekDates[0];
+      const endDate = weekDates[6];
+
+      // クエリパラメータを構築
+      const queryParams = new URLSearchParams({
+        start_date: startDate.toISOString().split('T')[0],
+        end_date: endDate.toISOString().split('T')[0]
+      });
+
+      const response = await apiRequest(`${API_ENDPOINTS.RESERVATIONS}?${queryParams}`);
       const reservationData = response.data || [];
       setReservations(reservationData);
       console.log('予約データ取得成功:', reservationData);
@@ -48,10 +58,10 @@ const Calendar = forwardRef(({
     }
   };
 
-  // コンポーネントマウント時に予約データを取得
+  // コンポーネントマウント時や週変更時に予約データを取得
   useEffect(() => {
     fetchReservations();
-  }, []);
+  }, [currentWeek]); // currentWeekが変更されるたびに再取得
 
   // 予約データを更新する関数（外部から呼び出し可能）
   const refreshReservations = () => {
