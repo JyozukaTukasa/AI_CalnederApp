@@ -19,6 +19,37 @@ const createReservation = async (req, res) => {
       });
     }
 
+    // メールアドレスの形式チェック
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(customerEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: '有効なメールアドレスを入力してください',
+      });
+    }
+
+    // 電話番号の形式チェック (日本の電話番号形式: 090-1234-5678 or 09012345678)
+    const phoneRegex = /^0\d{1,4}-?\d{1,4}-?\d{3,4}$/;
+    if (!phoneRegex.test(customerPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: '有効な電話番号を入力してください',
+      });
+    }
+
+    // 重複予約のチェック
+    const existingReservations = await db.collection('reservations')
+      .where('date', '==', String(date))
+      .where('time', '==', String(time))
+      .get();
+
+    if (!existingReservations.empty) {
+      return res.status(409).json({
+        success: false,
+        message: '指定された日時は既に予約が入っています',
+      });
+    }
+
     // 予約データを作成
     const reservationData = {
       date: String(date),
@@ -69,8 +100,18 @@ const createReservation = async (req, res) => {
 const getReservations = async (req, res) => {
   try {
     const db = getFirestore();
+    const { start_date, end_date } = req.query;
 
-    const snapshot = await db.collection('reservations').get();
+    let query = db.collection('reservations');
+
+    if (start_date) {
+      query = query.where('date', '>=', String(start_date));
+    }
+    if (end_date) {
+      query = query.where('date', '<=', String(end_date));
+    }
+
+    const snapshot = await query.get();
     const reservations = [];
 
     snapshot.forEach(doc => {
